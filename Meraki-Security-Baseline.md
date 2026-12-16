@@ -1,74 +1,141 @@
-# CIS 18 Mapping to Cisco Meraki 
+# NIST CSF 2.0 and SP 800-53 Rev. 5 Moderate mapping for Cisco Meraki
 
-## CIS Control 1: Inventory and Control of Enterprise Assets
-Meraki Dashboard & Systems Manager: Provides visibility into all connected devices, including wired and wireless clients.
-Network Access Control (NAC) via Meraki Access Policies: Can help control unauthorized devices.
+The checks performed by `python3 -m meraki_audit`, with the NIST CSF 2.0 subcategories (NIST CSWP 29) and
+NIST SP 800-53 Rev. 5 controls each one is mapped to. The tables are taken from `CATALOG` in
+[`meraki_audit/catalog.py`](meraki_audit/catalog.py), which is the source of truth and also holds the
+descriptions, NIST text excerpts and remediation actions.
 
-## CIS Control 2: Inventory and Control of Software Assets
-Meraki Systems Manager (MDM/EMM): Allows software inventory management on enrolled devices.
-App Whitelisting & Blacklisting: Enforce policies on which applications can be installed or run.
+How to read this:
 
-## CIS Control 3: Data Protection
-Meraki Auto VPN & Site-to-Site VPN: Encrypts data in transit.
-Group Policies & Firewall Rules: Restricts access to sensitive data.
-Layer 7 Application Control: Blocks unauthorized data exfiltration attempts.
+- All mappings are best-fit.
+- Only Moderate controls (SP 800-53B) that Meraki configuration can partly evidence are tested. This is not a full
+  800-53 assessment, and a passed check does not show that a control is fully implemented.
+- Governance checks are `Manual` interview items. PM controls are not allocated to the Moderate baseline and are
+  cited as reference only.
+- Severity is the severity of the check when it fails. Some checks are informational or manual and do not produce a
+  `Fail`.
+- Post-quantum readiness is assessed separately, on the register's `PQC` sheet, and is not listed here.
 
-## CIS Control 4: Secure Configuration of Enterprise Assets and Software
-Meraki Security Appliance (MX) & Cloud-Managed Updates: Ensures latest security updates.
-Auto Patching & Firmware Management: Automatic updates across devices.
 
-## CIS Control 5: Account Management
-Meraki Dashboard SSO & MFA: Ensures secure authentication.
-Role-Based Access Control (RBAC): Limits user permissions based on roles.
+## Org Settings
 
-## CIS Control 6: Access Control Management
-Identity-Based Policies (802.1X, RADIUS Integration): Controls access based on identity.
-Layer 7 Firewall Rules & Group Policies: Restricts access to enterprise assets.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| ORG-API-01 | Dashboard API access | Low | AC-6, AC-6(5), CM-7 | PR.AA-05 |
+| ORG-IP-01 | Dashboard login IP ranges | Medium | AC-3, AC-17, CM-7 | PR.AA-05, PR.PS-01 |
+| ORG-IP-02 | API key IP restrictions | High | AC-3, AC-17, CM-7 | PR.AA-05, PR.PS-01 |
+| ORG-SNMP-01 | SNMP v2c | High | CM-7, SC-8 | PR.PS-01 |
 
-## CIS Control 7: Continuous Vulnerability Management
-Security Center & Network Health Analytics: Identifies vulnerabilities and performance issues.
-Malware Protection (Advanced Security License for MX): Blocks known exploits and malware.
+## Admins & Authentication
 
-## CIS Control 8: Audit Log Management
-Meraki Dashboard Logs & Syslog Integration: Centralized logging for security monitoring.
-Alerts & Notifications: Detects and reports suspicious activities.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| ADM-2FA-01 | Two-factor authentication enforced | Critical | IA-2(1) | PR.AA-03 |
+| ADM-2FA-02 | Administrator two-factor authentication | Critical | IA-2(1) | PR.AA-03 |
+| ADM-ACCT-01 | Inactive administrator | High | AC-2, AC-2(3) | PR.AA-01 |
+| ADM-ACCT-02 | Full-access administrators | Low | AC-6, AC-6(5), CM-7 | PR.AA-05 |
+| ADM-API-01 | Administrators with API keys | Low | AC-6, AC-6(5), CM-7 | PR.AA-05 |
+| ADM-LOCK-01 | Account lockout | High | AC-7 | PR.AA-03 |
+| ADM-PWD-01 | Strong passwords enforced | High | IA-5(1) | PR.AA-01 |
+| ADM-PWD-02 | Minimum password length | Medium | IA-5(1) | PR.AA-01 |
+| ADM-PWD-03 | Password expiration | Low | IA-5(1) | PR.AA-01 |
+| ADM-PWD-04 | Password reuse history | Low | IA-5(1) | PR.AA-01 |
+| ADM-SESS-01 | Dashboard idle timeout | Medium | AC-12 | PR.AA-03 |
+| ADM-SSO-01 | SAML single sign-on | Low | AC-2, IA-2 | PR.AA-03 |
 
-## CIS Control 9: Email and Web Browser Protections
-Cisco Umbrella Integration with Meraki: Provides DNS-based filtering for phishing and malware protection.
-Layer 7 Firewall & Content Filtering: Blocks malicious websites.
+## 802.1X & Network Access
 
-## CIS Control 10: Malware Defenses
-Cisco AMP & Threat Grid Integration (MX with Advanced Security): Provides real-time malware protection.
-Content Filtering & Antivirus Scanning: Blocks suspicious file downloads.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| NAC-RAD-01 | RADIUS over TLS (RadSec) | Medium | SC-8(1) | PR.DS-02 |
+| NAC-RAD-02 | RADIUS accounting | Medium | AU-12 | PR.AA-03, PR.AA-05 |
+| NAC-RAD-03 | RADIUS server redundancy | Low | IA-2, IA-3 | PR.AA-03 |
+| NAC-WIFI-01 | SSID enterprise authentication | Medium | IA-2, AC-3, AC-18(1) | PR.AA-03, PR.AA-05 |
+| NAC-WIRED-01 | Access policy on access ports | High | IA-3, AC-3 | PR.AA-05 |
+| NAC-WIRED-02 | Access ports with more than one MAC | Low | IA-3, AC-3 | PR.AA-05 |
 
-## CIS Control 11: Data Recovery
-Cloud-Based Backup Solutions & Redundant Configuration: Provides failover options.
-Auto VPN Failover & Redundancy: Ensures continuity in case of failure.
+## Firewall & Threat Protection
 
-## CIS Control 12: Network Infrastructure Management
-Cloud-Based Centralized Management via Meraki Dashboard: Simplifies network management.
-Zero Trust & Least Privilege Network Design: Implements access segmentation.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| MX-AMP-01 | MX anti-malware | High | SI-3 | DE.CM-09 |
+| MX-IPS-01 | MX intrusion prevention | High | SI-4 | DE.CM-01 |
+| MX-OUT-01 | MX outbound firewall deny by default | High | SC-7, SC-7(5) | PR.IR-01 |
+| MX-PF-01 | MX port forwards open to any source | Critical | SC-7, SC-7(5), AC-4 | PR.IR-01 |
+| MX-SPOOF-01 | MX IP source guard | Medium | SC-7 | PR.IR-01 |
 
-## CIS Control 13: Network Monitoring and Defense
-Security Center & Intrusion Detection/Prevention (IDS/IPS) (MX): Monitors network traffic for threats.
-NetFlow & Traffic Analytics: Helps in threat detection and response.
+## Switching
 
-## CIS Control 14: Security Awareness and Skills Training
-Security Reports & Alerting: Provides insights to help IT teams educate users.
-Security Policies & Access Control Enforcement: Ensures compliance with security training policies.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| SW-ARP-01 | Dynamic ARP inspection | Medium | SC-7 | PR.IR-01 |
+| SW-DHCP-01 | DHCP server policy | Medium | SC-7 | PR.IR-01 |
+| SW-LACP-01 | LACP groups | Low | CM-6 | PR.PS-01 |
+| SW-QOS-01 | QoS rules | Low | CM-6 | PR.PS-01 |
+| SW-STP-01 | Rapid Spanning Tree | Medium | CM-6 | PR.PS-01 |
+| SW-STP-02 | STP bridge priority | Low | CM-6 | PR.PS-01 |
+| SW-STP-03 | BPDU guard on access ports | Medium | CM-6 | PR.PS-01 |
+| SW-VLAN-01 | Access ports on VLAN 1 | Low | AC-4, SC-7 | PR.IR-01 |
+| SW-VLAN-02 | Trunks with native VLAN 1 | Low | AC-4, SC-7 | PR.IR-01 |
+| SW-VLAN-03 | Trunks allowing all VLANs | Low | AC-4, SC-7 | PR.IR-01 |
+| SW-VLAN-04 | Trunks allowing a single VLAN | Low | AC-4, SC-7 | PR.IR-01 |
 
-## CIS Control 15: Service Provider Management
-Third-Party API Integrations & Monitoring: Ensures service provider compliance.
-Meraki Trust Center: Provides transparency on security policies.
+## Wireless
 
-## CIS Control 16: Application Software Security
-Cisco Umbrella & Cloud Security Integration: Protects applications from threats.
-Layer 7 Application Control & Web Filtering: Restricts access to risky applications.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| WL-ENC-01 | SSID encryption | High | AC-18, AC-18(1), SC-8(1) | PR.DS-02 |
+| WL-SSID-01 | Enabled SSIDs | Low | AC-18, AC-18(1), SC-8(1) | PR.DS-02 |
 
-## CIS Control 17: Incident Response Management
-Security Alerting & Automated Threat Response: Helps in early detection and mitigation.
-Event Logging & Syslog Export: Supports incident investigation.
+## VPN
 
-## CIS Control 18: Penetration Testing
-Built-in Security Features & External Pen Testing Support: Meraki MX devices can work with external security assessments.
-Security Event Monitoring & Threat Analytics: Identifies attack vectors.
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| VPN-CLIENT-01 | Client VPN user expiration | High | AC-2, AC-2(3) | PR.AA-01 |
+| VPN-CLIENT-02 | Client VPN: enabled only on networks that need it | Medium | AC-17, CM-7 | PR.PS-01 |
+| VPN-CLIENT-03 | Client VPN: authentication type is Active Directory or RADIUS with MFA, not Meraki cloud accounts | High | IA-2(1), IA-2(2) | PR.AA-03 |
+| VPN-CLIENT-04 | Client VPN: AD/RADIUS server reachable, uses LDAPS or RADSEC where offered, and no shared secrets reused | Medium | SC-8(1), IA-5 | PR.DS-02 |
+| VPN-CLIENT-05 | Client VPN: IPsec/Cisco Secure Client policy uses no legacy L2TP or weak ciphers | High | AC-17(2), SC-13 | PR.DS-02 |
+| VPN-CLIENT-06 | Client VPN: DNS servers and client subnet are set and the subnet is not overlapping with LAN | Low | CM-6, SC-7 | PR.IR-01 |
+| VPN-CLIENT-07 | Client VPN: group policy or firewall rules restrict VPN users to required resources only | High | AC-4, AC-6 | PR.AA-05 |
+| VPN-CLIENT-08 | Client VPN: logs go to syslog and VPN login failures raise an alert | Medium | AU-2, AU-6, SI-4(5) | PR.PS-04, DE.CM-09 |
+| VPN-FW-01 | VPN firewall deny by default | High | SC-7, SC-7(5), AC-4 | PR.IR-01 |
+| VPN-IPSEC-01 | Third-party IPsec cryptography | High | SC-8(1), SC-12, SC-13 | PR.DS-02 |
+| VPN-IPSEC-02 | Third-party IPsec: pre-shared keys are strong and unique per peer (the API masks them) | High | IA-5, SC-12 | PR.DS-02 |
+| VPN-S2S-01 | Site-to-site VPN configuration | Low | AC-17, AC-17(2) | PR.DS-02 |
+| VPN-S2S-02 | Auto VPN peer reachability | Medium | AC-17, AC-17(2) | PR.DS-02 |
+
+## Cameras
+
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| CAM-RTSP-01 | Camera external RTSP | High | CM-7, SC-8 | PR.DS-02 |
+| CAM-RTSP-02 | Cameras with external RTSP | Low | CM-7, SC-8 | PR.DS-02 |
+
+## Logging & Alerting
+
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| LOG-ALERT-01 | Alert recipients configured | Medium | AU-6, SI-4(5) | DE.CM-09 |
+| LOG-CHG-01 | Change log review | Low | AU-6 | PR.PS-04 |
+| LOG-SYSLOG-01 | Syslog server configured | High | AU-2, AU-12 | PR.PS-04 |
+| LOG-VPN-01 | VPN firewall rule logging | Medium | AU-2, AU-9 | PR.PS-04 |
+
+## Lifecycle & Patching
+
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| LC-EOS-01 | Hardware end of support | High | SA-22, CM-8 | ID.AM-01, ID.AM-08 |
+| LC-EOS-02 | Hardware support ending within 12 months | Medium | SA-22, CM-8 | ID.AM-01, ID.AM-08 |
+| LC-FW-01 | Firmware version | High | SI-2 | PR.PS-02 |
+| LC-SUB-01 | Subscription end date | High | SA-22 | PR.PS-02 |
+
+## Governance
+
+| ID | Check | Severity | 800-53 Rev. 5 | CSF 2.0 |
+|---|---|---|---|---|
+| GV-OV-01 | Audit results are reviewed | Medium | CA-7 | GV.OV |
+| GV-POL-01 | Security policy exists and is reviewed | Medium | PL-1, PL-2 | GV.PO |
+| GV-RM-01 | Risk appetite and risk process | Medium | RA-3 | GV.RM |
+| GV-ROLE-01 | Security roles and responsibilities | Medium | PL-2 | GV.RR |
+| GV-SC-01 | Cisco and the MSP managed as suppliers | Medium | SA-4, SA-9 | GV.SC |

@@ -240,6 +240,43 @@ class ReportTest(TmpTest):
         self.assertIn("North", block)
         self.assertIn("South", block)
 
+    def test_lifecycle_locations_are_grouped_by_family(self):
+        def item(row_id, family, scope, check_id="hardware_end_of_support"):
+            return Row(row_id, "Acme Corp", scope, family, check_id, "end of support 2020-01-01", Status.FAIL, "", "")
+        html = self.render([item("r1", "Wireless", "HQ / ap-1"), item("r2", "MX", "HQ / fw-1"),
+                            item("r3", "Switch", "HQ / sw-1"), item("r4", "Wireless", "HQ / ap-2"),
+                            item("r5", "Camera", "HQ / cam-1"), item("r6", "Inventory", "spare-1")])
+        section = anchor_section(html, "area-lifecycle-patching")
+        self.assertEqual(re.findall(r"<h5>(.*?)</h5>", section),
+                         ["Firewalls (1)", "Switches (1)", "Access points (2)", "Cameras (1)", "Other devices (1)"])
+        points = section.split("<h5>Access points (2)</h5>")[1].split("<h5>")[0]
+        self.assertIn("ap-1", points)
+        self.assertIn("ap-2", points)
+        self.assertNotIn("sw-1", points)
+
+    def test_other_areas_are_not_grouped_by_family(self):
+        self.assertNotIn("<h5>", self.render([row()]))
+
+    def test_tables_are_sorted_by_severity(self):
+        ranked = {}
+        for check in CATALOG.values():
+            ranked.setdefault(check.severity, check.id)
+        order = [s for s in ("Critical", "High", "Medium", "Low") if s in ranked]
+        self.assertGreater(len(order), 2)
+        for status, anchor in ((Status.RISK_ACCEPTED, "risk-accepted"), (Status.MANUAL, "risk-accepted"),
+                               (Status.NOT_ASSESSED, "scope")):
+            with self.subTest(status=status):
+                rows = [row(s, ranked[s], status, scope=f"site-{9 - i}-{s}", accepted="ok")
+                        for i, s in enumerate(order)]
+                section = anchor_section(self.render(rows, name=f"{status.name}.html"), anchor)
+                self.assertEqual(re.findall(r"site-\d-(\w+)", section), order)
+
+    def test_pqc_tables_are_sorted_by_exposure(self):
+        def item(scope, exposure):
+            return PqcRow(scope, "Acme Corp", scope, "IPsec", "IKEv1", "Fix now by config", exposure, "Fix.", "src")
+        section = anchor_section(self.render(pqc_rows=[item("aaa", "Lower"), item("zzz", "High")]), "post-quantum")
+        self.assertLess(section.index("zzz"), section.index("aaa"))
+
     def test_values_are_escaped(self):
         evil = "<script>alert(1)</script>"
         p = pqc()

@@ -235,7 +235,8 @@ def audit_organization(client, org: dict, org_info: Fetch, cfg: Config, now: dat
 
     appliances = mx.mx_networks(
         [n for n in networks if isinstance(n.get("productTypes"), list)])
-    statuses = client.get_all(f"{base}/appliance/vpn/statuses", {"perPage": 300}) if appliances else None
+    # Meraki rejects large pages here with HTTP 400, and the limit drops as the hub count grows.
+    statuses = client.get_all(f"{base}/appliance/vpn/statuses", {"perPage": 50}) if appliances else None
     ports = None
     firmware: dict[str, Fetch] = {}
     ssids_by_network: dict[str, Fetch] = {}

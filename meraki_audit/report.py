@@ -184,6 +184,10 @@ def _rank(severity: str) -> int:
     return _SEVERITIES.index(severity) if severity in _SEVERITIES else -1
 
 
+def _most_severe_first(rows: list[Row]) -> list[Row]:
+    return sorted(rows, key=lambda r: _rank(_severity(r.check_id)))  # stable: keeps the existing order within a severity
+
+
 def _display(check_id: str) -> tuple[str, str]:
     check = CATALOG.get(check_id)
     return (check.display_id, check.name) if check else (check_id, "Check not in the current catalog")
@@ -204,6 +208,23 @@ def _location(row: Row) -> str:
     return f'<li><b>{_e(row.scope)}</b><span class="evidence">{_e(row.evidence)}</span>{reason}</li>'
 
 
+_FAMILY_GROUPS = {"MX": "Firewalls", "Switch": "Switches", "Wireless": "Access points", "Camera": "Cameras"}
+_OTHER_DEVICES = "Other devices"
+
+
+def _locations(check_id: str, rows: list[Row]) -> str:
+    """Lifecycle findings list their locations under a heading per device family."""
+    check = CATALOG.get(check_id)
+    if not check or check.area != "Lifecycle & Patching":
+        return "<ul>" + "".join(_location(r) for r in rows) + "</ul>"
+    out = ""
+    for group in (*_FAMILY_GROUPS.values(), _OTHER_DEVICES):
+        mine = [r for r in rows if _FAMILY_GROUPS.get(r.family, _OTHER_DEVICES) == group]
+        if mine:
+            out += f"<h5>{group} ({len(mine)})</h5><ul>" + "".join(_location(r) for r in mine) + "</ul>"
+    return out
+
+
 def _finding(check_id: str, rows: list[Row]) -> str:
     display_id, name = _display(check_id)
     severity = _severity(check_id)
@@ -220,12 +241,12 @@ def _finding(check_id: str, rows: list[Row]) -> str:
         what = f"Check ID {_e(check_id)} is not in the current catalog, so no description or mapping is available."
         csf = controls = "<p>Not mapped</p>"
         fix = "Review this row in the findings register."
-    locations = "".join(_location(r) for r in rows)
+    locations = _locations(check_id, rows)
     return f'''<article class="finding sev-{_slug(severity)}">
 <header><span class="fid">{_e(display_id)}</span><h4>{_e(name)}</h4><span class="sev">{_e(severity)}</span></header>
 <dl>
 <dt>What it is</dt><dd>{what}</dd>
-<dt>Where found</dt><dd><ul>{locations}</ul></dd>
+<dt>Where found</dt><dd>{locations}</dd>
 <dt>CSF 2.0</dt><dd>{csf}</dd>
 <dt>800-53 Mod</dt><dd>{controls}</dd>
 <dt>Resolution</dt><dd>{fix}</dd>
@@ -254,7 +275,7 @@ def _area_section(area: str, rows: list[Row]) -> str:
     body = "".join(_finding(check_id, group) for check_id, group in _by_check(fails))
     if area == _OTHER:
         summary = "These rows carry a check ID that is not in the current catalog. " + summary
-        rest = [r for r in rows if _status(r.status) is not Status.FAIL]
+        rest = _most_severe_first([r for r in rows if _status(r.status) is not Status.FAIL])
         if rest:
             body += _table(("Check ID", "Status", "Where", "Evidence", "Reason"),
                            [(r.check_id, _status(r.status).value, r.scope, r.evidence, r.reason) for r in rest])
@@ -328,7 +349,8 @@ def _pqc(pqc: list[PqcRow]) -> str:
         return out + "<p>The register has no post-quantum rows. This was not assessed.</p>"
     buckets = [*BUCKETS, *sorted({p.bucket for p in pqc} - set(BUCKETS))]
     for bucket in buckets:
-        items = [p for p in pqc if p.bucket == bucket]
+        items = sorted((p for p in pqc if p.bucket == bucket),
+                       key=lambda p: {"High": 0, "Lower": 2}.get(p.hndl_exposure, 1))
         if items:
             out += f"<h3>{_e(bucket or 'No bucket recorded')} ({len(items)})</h3>"
             out += _table(("Where", "Use", "Current", "Harvest-now-decrypt-later exposure", "Action", "Source"), [
@@ -338,7 +360,7 @@ def _pqc(pqc: list[PqcRow]) -> str:
 
 def _open_items(rows: list[Row]) -> str:
     out = "<h3>Risk accepted</h3>"
-    accepted = [r for r in rows if _status(r.status) is Status.RISK_ACCEPTED]
+    accepted = _most_severe_first([r for r in rows if _status(r.status) is Status.RISK_ACCEPTED])
     if accepted:
         out += "<p>These items were reviewed and accepted as exceptions. They are not counted as passed.</p>"
         out += _table(("Finding", "Check", "Severity", "Where", "Observed", "Reason"), [
@@ -346,7 +368,7 @@ def _open_items(rows: list[Row]) -> str:
     else:
         out += "<p>No risk acceptances are recorded.</p>"
     out += "<h3>Open manual items</h3>"
-    manual = [r for r in rows if _status(r.status) is Status.MANUAL]
+    manual = _most_severe_first([r for r in rows if _status(r.status) is Status.MANUAL])
     if manual:
         out += "<p>These need an answer by interview or by hand. No result is claimed for them.</p>"
         out += _table(("Item", "Check", "Where", "Note"), [
@@ -369,7 +391,7 @@ connection resists a quantum computer.</li>
 <li>No configuration was tested by attempting to exploit it.</li>
 </ul>"""
     out += "<h3>Not assessed</h3>"
-    missing = [r for r in rows if _status(r.status) is Status.NOT_ASSESSED]
+    missing = _most_severe_first([r for r in rows if _status(r.status) is Status.NOT_ASSESSED])
     if missing:
         out += "<p>These checks could not be completed. They are neither passes nor findings.</p>"
         out += _table(("Item", "Check", "Where", "Why"), [
@@ -414,7 +436,7 @@ _CSS = """
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.55 Georgia, serif; }
-h1, h2, h3, h4, nav, th, .card, .badge, .fid, .sev, dt, .wordmark { font-family: Archivo, Helvetica, Arial, sans-serif; }
+h1, h2, h3, h4, h5, nav, th, .card, .badge, .fid, .sev, dt, .wordmark { font-family: Archivo, Helvetica, Arial, sans-serif; }
 .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); }
 nav { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 24px 14px; font-size: 13.5px; }
 nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; min-height: 34px;
@@ -463,6 +485,9 @@ h3 { font-size: 17px; margin: 32px 0 8px; }
 .finding dd p:last-child { margin-bottom: 0; }
 .finding dd ul { list-style: none; margin: 0; padding: 0; }
 .finding dd li + li { margin-top: 9px; }
+.finding dd h5 { margin: 16px 0 6px; padding-bottom: 3px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase;
+                 border-bottom: 1px solid var(--line); break-after: avoid; }
+.finding dd h5:first-child { margin-top: 0; }
 .evidence, .why, .nist { display: block; }
 .why { color: var(--red-text); }
 .nist { color: var(--muted); font-style: italic; }
